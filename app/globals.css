@@ -1,0 +1,611 @@
+:root {
+  /* Color Palette */
+  --bg-deep: #020813;
+  --fg-light: #f8fafc;
+  --accent-cyan: #00f0ff;
+  --accent-blue: #0072ff;
+  --accent-teal: #0df;
+  --glow-cyan: rgba(0, 240, 255, 0.4);
+
+  /* Glassmorphism Configuration */
+  --glass-bg: rgba(2, 8, 19, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-border-glow: rgba(0, 240, 255, 0.15);
+  --glass-blur: blur(16px) saturate(140%);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--bg-deep);
+  color: var(--fg-light);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide Scrollbar but maintain scrollability */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.2);
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+}
+
+/* Core Layouts */
+.main-wrapper {
+  position: relative;
+  width: 100%;
+  background-color: var(--bg-deep);
+}
+
+/* Cinematic Video Layer */
+.video-viewport {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  overflow: hidden;
+  background-color: #000;
+}
+
+.video-viewport::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(2, 8, 19, 0.2) 0%,
+    rgba(2, 8, 19, 0.4) 80%,
+    rgba(2, 8, 19, 0.85) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.scroll-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Scroll Height Trigger Panel */
+.scroll-height-container {
+  position: relative;
+  width: 100%;
+  height: 400vh; /* Control scrolling depth */
+  z-index: 5;
+  pointer-events: none; /* Let pointer events fall through to interactive canvas/overlay if needed */
+}
+
+/* UI Overlay Container */
+.ui-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.5rem;
+}
+
+.ui-overlay * {
+  pointer-events: auto; /* Enable mouse events for UI cards */
+}
+
+/* Glassmorphism Cards */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), 
+              0 0 1px 1px rgba(255, 255, 255, 0.05) inset;
+  transition: border-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+.glass-panel:hover {
+  border-color: var(--glass-border-glow);
+  box-shadow: 0 8px 32px 0 rgba(0, 240, 255, 0.1),
+              0 0 2px 1px var(--glass-border-glow) inset;
+}
+
+/* HUD System Readout */
+.hud-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 260px;
+  font-family: var(--font-mono);
+}
+
+.hud-header {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--accent-cyan);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+  padding-bottom: 0.5rem;
+  font-weight: 700;
+  text-shadow: 0 0 8px var(--glow-cyan);
+}
+
+.hud-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hud-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hud-label {
+  color: rgba(248, 250, 252, 0.6);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hud-value {
+  color: var(--fg-light);
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.hud-unit {
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  margin-left: 2px;
+}
+
+/* Telemetry scan line & blinkers */
+.scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--accent-cyan), transparent);
+  opacity: 0.2;
+  animation: scan 6s linear infinite;
+  pointer-events: none;
+}
+
+.blinker {
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent-cyan);
+  animation: blink 1.5s infinite;
+}
+
+/* Center Cinematic Titles */
+.cinematic-titles {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: 80%;
+  max-width: 800px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.main-title {
+  font-family: var(--font-script);
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 400;
+  color: var(--fg-light);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.9);
+  text-transform: none;
+  animation: float-title 8s ease-in-out infinite;
+}
+
+.title-italic {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 20px rgba(0, 240, 255, 0.35);
+  margin-left: 0.12em;
+  font-size: 1.05em;
+}
+
+.subtitle {
+  font-family: var(--font-sans);
+  font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.65);
+  text-indent: 0.5em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.scroll-prompt {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  opacity: 0.85;
+}
+
+.scroll-prompt-text {
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.6);
+}
+
+.mouse-icon {
+  width: 20px;
+  height: 32px;
+  border: 2px solid rgba(248, 250, 252, 0.4);
+  border-radius: 12px;
+  position: relative;
+}
+
+.mouse-wheel {
+  width: 4px;
+  height: 8px;
+  background-color: var(--accent-cyan);
+  border-radius: 2px;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: wheel-scroll 1.6s ease-in-out infinite;
+  box-shadow: 0 0 4px var(--accent-cyan);
+}
+
+/* Compass Card (Top Right HUD) */
+.compass-card {
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.compass-dial {
+  width: 40px;
+  height: 40px;
+  border: 2px dashed rgba(0, 240, 255, 0.4);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: bold;
+  color: var(--accent-cyan);
+  animation: spin-dial 20s linear infinite;
+}
+
+.compass-readout {
+  display: flex;
+  flex-direction: column;
+}
+
+.compass-label {
+  font-size: 0.6rem;
+  color: rgba(248, 250, 252, 0.5);
+  letter-spacing: 0.1em;
+}
+
+.compass-val {
+  font-size: 0.85rem;
+  color: var(--fg-light);
+}
+
+/* Animations */
+@keyframes scan {
+  0% { top: 0%; }
+  50% { top: 100%; }
+  100% { top: 0%; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.titles-floating-wrapper {
+  animation: float-title 14s ease-in-out infinite;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@keyframes float-title {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  33% { transform: translate3d(-10px, -15px, 0) rotate(-0.5deg); }
+  66% { transform: translate3d(8px, -5px, 0) rotate(0.4deg); }
+}
+
+@keyframes wheel-scroll {
+  0% { top: 6px; opacity: 1; }
+  100% { top: 18px; opacity: 0; }
+}
+
+@keyframes spin-dial {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Stage Indicator on bottom left */
+.stage-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+}
+
+.stage-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 10px var(--glow-cyan);
+}
+
+.stage-name {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.8);
+}
+
+/* Ambient Audio Controller Card */
+.audio-controller {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sound-waves {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.sound-bar {
+  width: 2px;
+  height: 4px;
+  background-color: var(--accent-cyan);
+  border-radius: 1px;
+}
+
+.sound-bar.active {
+  animation: bounce-sound 1.2s ease-in-out infinite alternate;
+}
+
+.sound-bar.active:nth-child(1) { animation-delay: 0.1s; height: 12px; }
+.sound-bar.active:nth-child(2) { animation-delay: 0.3s; height: 8px; }
+.sound-bar.active:nth-child(3) { animation-delay: 0.2s; height: 16px; }
+.sound-bar.active:nth-child(4) { animation-delay: 0.5s; height: 10px; }
+.sound-bar.active:nth-child(5) { animation-delay: 0.4s; height: 14px; }
+
+@keyframes bounce-sound {
+  0% { transform: scaleY(0.3); }
+  100% { transform: scaleY(1); }
+}
+
+/* Sci-fi HUD Visor Corner Brackets */
+.hud-bracket {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--accent-cyan);
+  pointer-events: none;
+  opacity: 0.35;
+  transition: all 0.3s ease;
+}
+.hud-bracket.top-left {
+  top: 2.5rem;
+  left: 2.5rem;
+  border-right: none;
+  border-bottom: none;
+}
+.hud-bracket.top-right {
+  top: 2.5rem;
+  right: 2.5rem;
+  border-left: none;
+  border-bottom: none;
+}
+.hud-bracket.bottom-left {
+  bottom: 2.5rem;
+  left: 2.5rem;
+  border-right: none;
+  border-top: none;
+}
+.hud-bracket.bottom-right {
+  bottom: 2.5rem;
+  right: 2.5rem;
+  border-left: none;
+  border-top: none;
+}
+
+/* Sonar Scan Radar wave sweep styling */
+.sonar-ripple-effect {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent-cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 6;
+  animation: sonar-sweep 1.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+  box-shadow: 0 0 20px var(--glow-cyan), inset 0 0 20px var(--glow-cyan);
+}
+
+@keyframes sonar-sweep {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 1;
+    border-width: 4px;
+  }
+  100% {
+    width: 250vw;
+    height: 250vw;
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+.sonar-button-glow:hover {
+  box-shadow: 0 0 20px var(--glow-cyan);
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--fg-light) !important;
+}
+
+.sonar-blink {
+  animation: blink 2.5s ease-in-out infinite;
+}
+
+/* Custom Scrollbar for Terminal Log */
+.custom-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.2);
+  border-radius: 2px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+}
+
+/* Hide default cursor globally when custom cursor loads */
+body:has(.custom-interactive-cursor) *,
+body:has(.custom-interactive-cursor) {
+  cursor: none !important;
+}
+
+/* Volumetric God Rays */
+.god-rays {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 55vh;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(0, 240, 255, 0.0) 0px,
+    rgba(0, 240, 255, 0.0) 50px,
+    rgba(0, 240, 255, 0.06) 100px,
+    rgba(0, 240, 255, 0.0) 150px
+  );
+  filter: blur(28px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 2;
+  animation: shift-rays 15s ease-in-out infinite alternate;
+  transform-origin: top center;
+}
+
+@keyframes shift-rays {
+  0% { transform: scale(1.0) translateX(-40px) rotate(0deg); opacity: 0.6; }
+  50% { transform: scale(1.15) translateX(40px) rotate(4deg); opacity: 1.0; }
+  100% { transform: scale(1.0) translateX(-40px) rotate(-2deg); opacity: 0.5; }
+}
+
+/* Sonar Bounding Bounding Target Locking box */
+.target-bracket-lock {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(0, 240, 255, 0.35);
+  animation: lock-blink 0.35s steps(2, start) infinite alternate;
+  pointer-events: none;
+}
+
+/* Corner locking indicators */
+.target-bracket-lock::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 16px;
+  height: 16px;
+  border-top: 3px solid var(--accent-cyan);
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.target-bracket-lock::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-bottom: 3px solid var(--accent-cyan);
+  border-right: 3px solid var(--accent-cyan);
+}
+
+/* Secondary opposite corners for full framing */
+.target-bracket-lock::before {
+  box-shadow: 78px 78px 0 -3px var(--accent-cyan); /* Cheap hack to double draw bottom-right corner */
+}
+
+@keyframes lock-blink {
+  to { border-color: transparent; }
+}
+
